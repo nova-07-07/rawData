@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c1018">
+<title>Movie Remote</title>
+<style>
+:root {
+    color-scheme: dark;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #0c1018;
+    color: #f2f5fa;
+    font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    max-width: 720px;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 28px 16px 52px;
+    background:
+        radial-gradient(ellipse at 50% -20%, #20435266, transparent 55%),
+        #0c1018;
+}
+
+header { margin: 6px 0 24px; }
+.heading-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.eyebrow {
+    margin: 0 0 8px;
+    color: #55d6c2;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+}
+h1 { margin: 0; font-size: clamp(28px, 7vw, 42px); letter-spacing: -.04em; }
+.settings-button { min-height: 36px; padding: 0 10px; color: #bdc8d7; font-size: 11px; }
+.subtitle { margin: 9px 0 0; color: #97a3b5; font-size: 14px; line-height: 1.55; }
+
+.panel {
+    margin-top: 16px;
+    padding: 17px;
+    border: 1px solid #ffffff12;
+    border-radius: 15px;
+    background: #161c27e8;
+    box-shadow: 0 16px 45px #0003;
+}
+
+.add-row { display: flex; gap: 9px; }
+input {
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    padding: 0 13px;
+    border: 1px solid #ffffff20;
+    border-radius: 9px;
+    outline: none;
+    background: #0d121b;
+    color: #f2f5fa;
+    font: inherit;
+}
+input:focus { border-color: #55d6c2; box-shadow: 0 0 0 3px #55d6c222; }
+button {
+    min-height: 42px;
+    padding: 0 14px;
+    border: 1px solid #ffffff1c;
+    border-radius: 9px;
+    background: #212a38;
+    color: #f2f5fa;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+button:hover { background: #2b394a; }
+button:disabled { cursor: wait; opacity: .58; }
+.primary {
+    flex: 0 0 auto;
+    border-color: #55d6c2;
+    background: #08796c;
+}
+.primary:hover { background: #099081; }
+.paste-button {
+    width: 100%;
+    min-height: 38px;
+    margin-top: 9px;
+    border: 0;
+    background: transparent;
+    color: #a8b6c8;
+    font-size: 12px;
+}
+.paste-button:hover { background: #ffffff08; }
+
+.list-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 0 12px;
+}
+h2 { margin: 0; font-size: 16px; }
+#movieCount { color: #8e9caf; font-size: 12px; }
+#status {
+    min-height: 20px;
+    margin: 12px 2px 0;
+    color: #aebacc;
+    font-size: 12px;
+    line-height: 1.5;
+}
+#status[data-kind="error"] { color: #ff919a; }
+#status[data-kind="success"] { color: #69dfbd; }
+
+#movieList { display: grid; gap: 9px; }
+.movie-row {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 11px;
+    min-height: 68px;
+    padding: 10px;
+    border: 1px solid #ffffff12;
+    border-radius: 11px;
+    background: #101620;
+    transition: border-color .14s, background .14s, opacity .14s;
+}
+.movie-row.dragging { opacity: .45; border-color: #55d6c2; }
+.movie-row.drop-before { box-shadow: inset 0 2px #55d6c2; }
+.movie-row.drop-after { box-shadow: inset 0 -2px #55d6c2; }
+.drag-handle {
+    display: grid;
+    width: 38px;
+    height: 42px;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: #8f9caf;
+    font-size: 19px;
+    letter-spacing: -3px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+.drag-handle:active { cursor: grabbing; }
+.movie-copy { min-width: 0; }
+.movie-name {
+    overflow: hidden;
+    color: #f0f3f8;
+    font-size: 13px;
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.movie-url {
+    overflow: hidden;
+    margin-top: 4px;
+    color: #8895a8;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.delete-button {
+    min-height: 36px;
+    padding: 0 10px;
+    color: #ffacb2;
+    font-size: 11px;
+}
+.delete-button.armed {
+    border-color: #ff828d;
+    background: #702f3a;
+    color: #fff;
+}
+.empty {
+    padding: 28px 12px;
+    color: #8e9caf;
+    text-align: center;
+    font-size: 13px;
+}
+.footnote { margin: 15px 2px 0; color: #748196; font-size: 11px; line-height: 1.55; }
+
+@media (max-width: 420px) {
+    body { padding: 20px 12px 40px; }
+    .panel { padding: 13px; }
+    .add-row { gap: 7px; }
+    .primary { padding: 0 10px; font-size: 13px; }
+}
+</style>
+</head>
+<body>
+<header>
+    <p class="eyebrow">Movie remote</p>
+    <div class="heading-row">
+        <h1>Manage your movies</h1>
+        <button id="serverButton" class="settings-button" type="button">Server</button>
+    </div>
+    <p class="subtitle">Add a movie page, drag to reorder, or hold Delete to reveal confirmation.</p>
+</header>
+
+<section class="panel" aria-label="Add movie">
+    <form id="addForm" class="add-row">
+        <input id="movieUrl" type="url" inputmode="url" autocomplete="url"
+            placeholder="Paste a movie page URL" aria-label="Movie page URL" required>
+        <button id="addButton" class="primary" type="submit">＋ Add</button>
+    </form>
+    <button id="pasteButton" class="paste-button" type="button">Paste from clipboard</button>
+    <p id="status" role="status" aria-live="polite"></p>
+</section>
+
+<section class="panel" aria-labelledby="movieHeading">
+    <div class="list-heading">
+        <h2 id="movieHeading">Default movie pages</h2>
+        <span id="movieCount">Loading…</span>
+    </div>
+    <div id="movieList" aria-live="polite"><div class="empty">Connecting to movie server…</div></div>
+    <p class="footnote">Drag the grip to reorder. Hold Delete for 700 ms, then click Confirm delete. Click anywhere else to cancel.</p>
+    <p class="footnote">Local file pages are allowed by default. For a hosted remote page, add its exact origin to the server’s comma-separated <code>REMOTE_CONTROL_ALLOWED_ORIGINS</code> setting.</p>
+</section>
+
+<script>
+"use strict";
+
+const params = new URLSearchParams(window.location.search);
+const movieUrlInput = document.getElementById("movieUrl");
+const movieList = document.getElementById("movieList");
+const movieCount = document.getElementById("movieCount");
+const statusBox = document.getElementById("status");
+const addButton = document.getElementById("addButton");
+const configuredApi = localStorage.getItem("movieRemoteApi") || "http://127.0.0.1:5000";
+let apiBase = "";
+let movies = [];
+let dragState = null;
+let longPressTimer;
+let armedDeleteURL = "";
+let longPressTriggered = false;
+let statusTimer;
+
+function setStatus(message, kind = "") {
+    clearTimeout(statusTimer);
+    statusBox.textContent = message;
+    statusBox.dataset.kind = kind;
+    if (message) {
+        statusTimer = setTimeout(() => {
+            statusBox.textContent = "";
+            statusBox.dataset.kind = "";
+        }, 5000);
+    }
+}
+
+function normalizeApiBase(value) {
+    const parsed = new URL(value);
+    if (!["http:", "https:"].includes(parsed.protocol)) {
+        throw new Error("Use an HTTP or HTTPS movie-server URL.");
+    }
+    return parsed.origin;
+}
+
+function configureServer() {
+    const value = window.prompt(
+        "Enter the movie API server origin (for example, https://movies.example.com):",
+        apiBase || ""
+    );
+    if (value === null) return false;
+    try {
+        apiBase = normalizeApiBase(value.trim());
+        localStorage.setItem("movieRemoteApi", apiBase);
+        setStatus(`Connected to ${apiBase}`, "success");
+        return true;
+    } catch (error) {
+        setStatus(error.message, "error");
+        return false;
+    }
+}
+
+async function requestApi(path, options = {}) {
+    if (!apiBase && !configureServer()) {
+        throw new Error("Configure the movie server before using the remote.");
+    }
+    const response = await fetch(`${apiBase}${path}`, {
+        cache: "no-store",
+        ...options,
+        headers: {
+            ...(options.body ? { "Content-Type": "application/json" } : {}),
+            ...options.headers
+        }
+    });
+    let data;
+    try {
+        data = await response.json();
+    } catch {
+        throw new Error(`Movie server returned an unreadable response (HTTP ${response.status}).`);
+    }
+    if (!response.ok) throw new Error(data.error || `Request failed (HTTP ${response.status}).`);
+    return data;
+}
+
+function movieTitle(movie, index) {
+    const name = movie?.name;
+    return name && name !== "Error" && name !== "Loading movie links..."
+        ? name
+        : `Movie ${index + 1}`;
+}
+
+function renderMovies() {
+    movieCount.textContent = `${movies.length} ${movies.length === 1 ? "page" : "pages"}`;
+    movieList.replaceChildren();
+    if (movies.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "No default movie pages yet. Add one above.";
+        movieList.append(empty);
+        return;
+    }
+
+    movies.forEach((url, index) => {
+        const movie = movieData[index] || {};
+        const row = document.createElement("article");
+        row.className = "movie-row";
+        row.dataset.url = url;
+
+        const handle = document.createElement("button");
+        handle.className = "drag-handle";
+        handle.type = "button";
+        handle.setAttribute("aria-label", `Drag to reorder ${movieTitle(movie, index)}`);
+        handle.textContent = "⠿";
+        handle.addEventListener("pointerdown", event => startDrag(event, row));
+        handle.addEventListener("pointermove", moveDrag);
+        handle.addEventListener("pointerup", finishDrag);
+        handle.addEventListener("pointercancel", finishDrag);
+
+        const copy = document.createElement("div");
+        copy.className = "movie-copy";
+        const name = document.createElement("div");
+        name.className = "movie-name";
+        name.textContent = movieTitle(movie, index);
+        const pageUrl = document.createElement("div");
+        pageUrl.className = "movie-url";
+        pageUrl.textContent = url;
+        pageUrl.title = url;
+        copy.append(name, pageUrl);
+
+        const remove = document.createElement("button");
+        remove.className = "delete-button";
+        remove.type = "button";
+        remove.dataset.url = url;
+        remove.textContent = armedDeleteURL === url ? "Confirm delete" : "Delete";
+        remove.classList.toggle("armed", armedDeleteURL === url);
+        remove.addEventListener("pointerdown", event => startDeleteHold(event, url, remove));
+        remove.addEventListener("pointerup", cancelLongPress);
+        remove.addEventListener("pointercancel", cancelLongPress);
+        remove.addEventListener("click", event => {
+            event.stopPropagation();
+            if (longPressTriggered) {
+                longPressTriggered = false;
+                return;
+            }
+            if (armedDeleteURL === url) confirmRemove(url);
+        });
+        row.append(handle, copy, remove);
+        movieList.append(row);
+    });
+}
+
+let movieData = [];
+
+async function loadMovies() {
+    const data = await requestApi("/api/movies");
+    movies = Array.isArray(data.default_mov) ? data.default_mov : [];
+    movieData = Array.isArray(data.movies) ? data.movies : [];
+    if (armedDeleteURL && !movies.includes(armedDeleteURL)) armedDeleteURL = "";
+    renderMovies();
+}
+
+async function addMovie(event) {
+    event.preventDefault();
+    const url = movieUrlInput.value.trim();
+    if (!url) return;
+    addButton.disabled = true;
+    try {
+        const data = await requestApi("/api/add_movie_from_page", {
+            method: "POST",
+            body: JSON.stringify({ url })
+        });
+        movieUrlInput.value = "";
+        setStatus(data.message || "Movie page added.", "success");
+        await loadMovies();
+    } catch (error) {
+        setStatus(error.message, "error");
+    } finally {
+        addButton.disabled = false;
+    }
+}
+
+async function readClipboard() {
+    if (!navigator.clipboard?.readText) {
+        setStatus("Clipboard access is unavailable. Paste the URL into the field.", "error");
+        return;
+    }
+    try {
+        const text = await navigator.clipboard.readText();
+        const match = text.match(/https?:\/\/[^\s"'<>]+/i);
+        if (!match) {
+            setStatus("No movie URL found in the clipboard.", "error");
+            return;
+        }
+        movieUrlInput.value = match[0].replace(/[),.;]+$/, "");
+        movieUrlInput.focus();
+        setStatus("Movie URL copied into the field.", "success");
+    } catch {
+        setStatus("Allow clipboard access, or use Paste from clipboard.", "error");
+    }
+}
+
+function startDeleteHold(event, url, button) {
+    if (event.button !== undefined && event.button !== 0) return;
+    cancelLongPress();
+    longPressTriggered = false;
+    if (armedDeleteURL && armedDeleteURL !== url) setArmedDelete("");
+    longPressTimer = setTimeout(() => {
+        setArmedDelete(url);
+        longPressTriggered = true;
+        button.textContent = "Confirm delete";
+        button.classList.add("armed");
+        setStatus("Click Confirm delete to remove this movie.", "success");
+    }, 700);
+}
+
+function cancelLongPress() {
+    clearTimeout(longPressTimer);
+}
+
+function setArmedDelete(url) {
+    armedDeleteURL = url;
+    movieList.querySelectorAll(".delete-button").forEach(button => {
+        const armed = button.dataset.url === url;
+        button.textContent = armed ? "Confirm delete" : "Delete";
+        button.classList.toggle("armed", armed);
+    });
+}
+
+async function confirmRemove(url) {
+    if (armedDeleteURL !== url) return;
+    const confirmed = window.confirm("Remove this movie page from the default list?");
+    if (!confirmed) {
+        setArmedDelete("");
+        return;
+    }
+
+    try {
+        const data = await requestApi(
+            `/api/remove_movie_from_page?url=${encodeURIComponent(url)}`,
+            { method: "POST" }
+        );
+        armedDeleteURL = "";
+        setStatus(data.message || "Movie page removed.", "success");
+        await loadMovies();
+    } catch (error) {
+        setStatus(error.message, "error");
+    }
+}
+
+document.addEventListener("click", event => {
+    if (!armedDeleteURL) return;
+    const clickedConfirm = event.target.closest?.(".delete-button")?.dataset.url === armedDeleteURL;
+    if (!clickedConfirm) {
+        longPressTriggered = false;
+        setArmedDelete("");
+    }
+});
+
+function startDrag(event, row) {
+    if (event.button !== undefined && event.button !== 0) return;
+    event.preventDefault();
+    dragState = {
+        pointerId: event.pointerId,
+        row,
+        originalOrder: movies.slice(),
+        moved: false
+    };
+    row.classList.add("dragging");
+    event.currentTarget.setPointerCapture(event.pointerId);
+}
+
+function moveDrag(event) {
+    if (!dragState || event.pointerId !== dragState.pointerId) return;
+    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest(".movie-row");
+    if (!target || target === dragState.row || !movieList.contains(target)) return;
+    dragState.moved = true;
+    const bounds = target.getBoundingClientRect();
+    const insertAfter = event.clientY > bounds.top + bounds.height / 2;
+    target.classList.remove("drop-before", "drop-after");
+    target.classList.add(insertAfter ? "drop-after" : "drop-before");
+    movieList.insertBefore(dragState.row, insertAfter ? target.nextSibling : target);
+    [...movieList.children].forEach(row => row.classList.remove("drop-before", "drop-after"));
+    target.classList.add(insertAfter ? "drop-after" : "drop-before");
+}
+
+async function finishDrag(event) {
+    if (!dragState || event.pointerId !== dragState.pointerId) return;
+    const originalOrder = dragState.originalOrder;
+    const moved = dragState.moved;
+    dragState.row.classList.remove("dragging");
+    dragState = null;
+    if (!moved) return;
+
+    const newOrder = [...movieList.querySelectorAll(".movie-row")].map(row => row.dataset.url);
+    if (newOrder.every((url, index) => url === originalOrder[index])) return;
+    try {
+        await requestApi("/api/reorder_movies", {
+            method: "POST",
+            body: JSON.stringify({ new_order: newOrder })
+        });
+        await loadMovies();
+        setStatus("Movie order saved.", "success");
+    } catch (error) {
+        setStatus(error.message, "error");
+        await loadMovies();
+    }
+}
+
+async function initialize() {
+    if (configuredApi) {
+        try {
+            apiBase = normalizeApiBase(configuredApi);
+            localStorage.setItem("movieRemoteApi", apiBase);
+        } catch (error) {
+            setStatus(error.message, "error");
+        }
+    }
+
+    movieUrlInput.addEventListener("paste", () => {
+        setTimeout(() => {
+            if (movieUrlInput.value.trim()) setStatus("Clipboard URL ready to add.", "success");
+        }, 0);
+    });
+    document.getElementById("addForm").addEventListener("submit", addMovie);
+    document.getElementById("pasteButton").addEventListener("click", readClipboard);
+    document.getElementById("serverButton").addEventListener("click", async () => {
+        if (!configureServer()) return;
+        try {
+            await loadMovies();
+        } catch (error) {
+            setStatus(error.message, "error");
+        }
+    });
+
+    if (!apiBase) {
+        configureServer();
+    }
+
+    if (apiBase) {
+        try {
+            await loadMovies();
+            setStatus("Movie list is up to date.", "success");
+        } catch (error) {
+            setStatus(error.message, "error");
+        }
+    }
+    readClipboard();
+}
+
+initialize();
+</script>
+</body>
+</html>
